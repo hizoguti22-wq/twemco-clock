@@ -238,10 +238,35 @@
     vertical-align: middle;
   }
   .day-text {
-    font-size: 98px;
+    font-size: 118px;
   }
-  .date-text {
-    font-size: 132px;
+  .date-stack {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .date-month-top {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 50%;
+    line-height: 0.76;
+    padding-bottom: 0;
+    font-size: 98px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+  }
+  .date-num-bottom {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    line-height: 0.78;
+    padding-top: 4px;
+    font-size: 98px;
+    font-weight: 700;
     letter-spacing: -0.04em;
   }
 
@@ -256,35 +281,40 @@
   }
 
   /* Quick pulse animation when flipping */
-  .is-flipping .flip-text {
+  .is-flipping .flip-text,
+  .is-flipping .date-stack {
     -webkit-transform: scaleY(0.15);
     transform: scaleY(0.15);
     opacity: 0.3;
     -webkit-transition: -webkit-transform 0.14s ease-in, opacity 0.14s ease-in;
     transition: transform 0.14s ease-in, opacity 0.14s ease-in;
   }
-  .flip-text {
+  .flip-text,
+  .date-stack {
     -webkit-transition: -webkit-transform 0.22s ease-out, opacity 0.22s ease-out;
     transition: transform 0.22s ease-out, opacity 0.22s ease-out;
   }
 
   /* ===== ANALOG CLOCK ===== */
   .clock-wrap {
-    display: inline-block;
+    display: block;
+    width: 100%;
     text-align: center;
   }
   .analog-svg {
     display: block;
-    width: 244px;
-    height: 244px;
+    width: 220px;
+    height: 220px;
     margin: 0 auto;
   }
   .digital-small {
+    display: block;
     margin-top: 8px;
     font-size: 14px;
     font-weight: 700;
     letter-spacing: 0.08em;
     opacity: 0.62;
+    text-align: center;
   }
 
   /* ===== MONTHLY CALENDAR VIEW ===== */
@@ -470,40 +500,58 @@
     box-shadow: inset 0 0 0 1px #3a201b;
   }
 
-  /* ===== PHONE / PORTRAIT RESPONSIVE ===== */
+  /* ===== PHONE / PORTRAIT: KEEP ONE HORIZONTAL ROW ===== */
   @media (max-width: 720px) {
     .stage {
-      padding: 12px;
-      padding-bottom: calc(68px + env(safe-area-inset-bottom));
+      padding: 8px;
+      padding-bottom: calc(64px + env(safe-area-inset-bottom));
     }
     .bq38-shell {
-      padding: 18px 16px;
-      border-radius: 20px;
+      padding: 12px 10px;
+      border-radius: 16px;
+    }
+    .bq38-top-bar {
+      margin-bottom: 8px;
+      font-size: 10px;
+    }
+    .bq38-month-label {
+      font-size: 11px;
     }
     .bq38-face {
-      display: block;
-      padding: 14px 10px;
+      display: table;
+      width: 100%;
+      table-layout: fixed;
+      padding: 10px 6px;
+      border-radius: 10px;
     }
     .face-col {
-      display: inline-block;
-      padding: 4px 5px;
+      display: table-cell;
+      vertical-align: middle;
+      padding: 0 4px;
     }
-    .col-day { width: 48%; }
-    .col-date { width: 48%; }
-    .col-clock {
-      display: block;
-      width: 100%;
-      margin-top: 12px;
+    .col-day { width: 32%; }
+    .col-date { width: 34%; }
+    .col-clock { width: 34%; }
+    .flip-label {
+      font-size: 9px;
+      margin-bottom: 4px;
+    }
+    .flip-sub,
+    .digital-small {
+      font-size: 9px;
+      margin-top: 4px;
     }
     .flip-card {
-      height: 140px;
-      line-height: 140px;
+      height: 104px;
+      line-height: 104px;
+      border-radius: 9px;
     }
-    .day-text { font-size: 64px; }
-    .date-text { font-size: 86px; }
+    .day-text { font-size: 54px; }
+    .date-month-top { line-height: 0.76; padding-bottom: 0; font-size: 46px; }
+    .date-num-bottom { line-height: 0.78; padding-top: 2px; font-size: 46px; }
     .analog-svg {
-      width: 180px;
-      height: 180px;
+      width: 104px;
+      height: 104px;
     }
     .cal-shell {
       padding: 16px 12px 14px;
@@ -518,9 +566,10 @@
   @media (min-width: 721px) and (max-height: 820px) {
     .bq38-shell { padding: 26px 28px; }
     .flip-card { height: 260px; line-height: 260px; }
-    .day-text { font-size: 118px; }
-    .date-text { font-size: 158px; }
-    .analog-svg { width: 274px; height: 274px; }
+    .day-text { font-size: 140px; }
+    .date-month-top { line-height: 0.76; padding-bottom: 0; font-size: 112px; }
+    .date-num-bottom { line-height: 0.78; padding-top: 4px; font-size: 112px; }
+    .analog-svg { width: 260px; height: 260px; }
     .cal-table td { height: 74px; font-size: 34px; }
   }
 </style>
@@ -562,18 +611,22 @@
               <div class="flip-card">
                 <div class="flip-card-top-shade"></div>
                 <div class="flip-card-bottom-shade"></div>
-                <span class="flip-text date-text" id="dateText">22</span>
+                <div class="date-stack">
+                  <span class="date-month-top" id="dateMonthTop">12</span>
+                  <span class="date-num-bottom" id="dateText">22</span>
+                </div>
                 <div class="flip-seam"></div>
                 <div class="flip-hinge-l"></div>
                 <div class="flip-hinge-r"></div>
               </div>
-              <span class="flip-sub" id="monthSub">12월 · DEC</span>
+              <span class="flip-sub" id="monthSub">DEC · 2026</span>
             </div>
           </div>
 
           <!-- ANALOG CLOCK -->
           <div class="face-col col-clock">
             <div class="clock-wrap">
+              <span class="flip-label">TIME</span>
               <svg class="analog-svg" id="analogSvg" viewBox="0 0 240 240" width="240" height="240" xmlns="http://www.w3.org/2000/svg">
                 <circle id="dialBg" cx="120" cy="120" r="112" fill="#fcfbf8" stroke="#1e1e20" stroke-width="6"></circle>
                 <g id="dialTicks"></g>
@@ -813,8 +866,9 @@
     document.getElementById('topDateLine').textContent = y + '년 ' + (m + 1) + '월 ' + d + '일';
     document.getElementById('dayText').textContent = DAYS_KO_SHORT[dow];
     document.getElementById('daySub').textContent = DAYS_EN[dow] + ' · ' + DAYS_KO_FULL[dow];
+    document.getElementById('dateMonthTop').textContent = String(m + 1);
     document.getElementById('dateText').textContent = String(d);
-    document.getElementById('monthSub').textContent = (m + 1) + '월 · ' + MONTHS_EN[m];
+    document.getElementById('monthSub').textContent = MONTHS_EN[m] + ' · ' + y;
 
     var ampm = (h < 12) ? '오전' : '오후';
     var h12 = h % 12;
