@@ -726,7 +726,7 @@
       manualOverridePeriod = null;
     }
     if (manualOverridePeriod !== period) {
-      var targetTheme = (period === 'night') ? 'black' : dayTheme;
+      var targetTheme = (period === 'night') ? 'black' : 'white';
       if (currentTheme !== targetTheme) {
         currentTheme = targetTheme;
         applyThemeColors();
@@ -751,18 +751,14 @@
     document.getElementById('monthSub').textContent = MONTHS_EN[m] + ' · ' + y;
   }
 
-  /* Load saved preferences (read-only on load) */
-  var savedTheme = safeGet('twemco_mini_theme');
-  if (savedTheme && (savedTheme === 'white' || savedTheme === 'black')) {
-    dayTheme = savedTheme;
-  }
+  /* Load saved view preference; daytime auto theme is always white (07:00-22:59) */
   var savedView = safeGet('twemco_mini_view');
   if (savedView === 'flip' || savedView === 'calendar') {
     currentView = savedView;
   }
 
   lastAutoPeriod = getAutoPeriod(nowInit.getHours());
-  currentTheme = (lastAutoPeriod === 'night') ? 'black' : dayTheme;
+  currentTheme = (lastAutoPeriod === 'night') ? 'black' : 'white';
 
   applyThemeColors();
   renderCalendar(calViewYear, calViewMonth);
@@ -785,10 +781,6 @@
     }
     currentTheme = THEMES[(idx + 1) % THEMES.length];
     manualOverridePeriod = nowPeriod;
-    if (nowPeriod === 'day' && (currentTheme === 'white' || currentTheme === 'black')) {
-      dayTheme = currentTheme;
-      safeSet('twemco_mini_theme', dayTheme);
-    }
     applyThemeColors();
   };
 
