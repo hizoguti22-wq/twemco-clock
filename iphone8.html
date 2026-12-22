@@ -726,7 +726,7 @@
       manualOverridePeriod = null;
     }
     if (manualOverridePeriod !== period) {
-      var targetTheme = (period === 'night') ? 'night' : dayTheme;
+      var targetTheme = (period === 'night') ? 'black' : dayTheme;
       if (currentTheme !== targetTheme) {
         currentTheme = targetTheme;
         applyThemeColors();
@@ -762,7 +762,7 @@
   }
 
   lastAutoPeriod = getAutoPeriod(nowInit.getHours());
-  currentTheme = (lastAutoPeriod === 'night') ? 'night' : dayTheme;
+  currentTheme = (lastAutoPeriod === 'night') ? 'black' : dayTheme;
 
   applyThemeColors();
   renderCalendar(calViewYear, calViewMonth);
