@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="트웸코 달력">
+<title>트웸코 달력 미니</title>
+<style>
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: "Helvetica Neue", "Apple SD Gothic Neo", "Malgun Gothic", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* ===== THEMES: Light (Twemco White), Dark (Twemco Black), Night (Dim Red) ===== */
+  body.theme-white {
+    background: #e6e3dc;
+    color: #1c1c1c;
+  }
+  body.theme-black {
+    background: #141416;
+    color: #f2f2f2;
+  }
+  body.theme-night {
+    background: #080808;
+    color: #c84b31;
+  }
+
+  .stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    padding: 14px;
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+
+  .center-table {
+    display: table;
+    width: 100%;
+    height: 100%;
+  }
+  .center-cell {
+    display: table-cell;
+    vertical-align: middle;
+    text-align: center;
+  }
+
+  /* ===== TWEMCO 2-CARD BODY (DAY + DATE) ===== */
+  .bq38-shell {
+    display: inline-block;
+    width: 100%;
+    max-width: 660px;
+    margin: 0 auto;
+    padding: 20px 22px 18px;
+    border-radius: 24px;
+    text-align: left;
+    transition: background-color 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  body.theme-white .bq38-shell {
+    background: #f5f3ee;
+    box-shadow:
+      0 20px 42px rgba(0, 0, 0, 0.14),
+      0 4px 10px rgba(0, 0, 0, 0.08),
+      inset 0 2px 1px rgba(255, 255, 255, 0.9),
+      inset 0 -3px 6px rgba(0, 0, 0, 0.06);
+  }
+  body.theme-black .bq38-shell {
+    background: #232326;
+    box-shadow:
+      0 22px 46px rgba(0, 0, 0, 0.55),
+      inset 0 2px 1px rgba(255, 255, 255, 0.08),
+      inset 0 -3px 8px rgba(0, 0, 0, 0.45);
+  }
+  body.theme-night .bq38-shell {
+    background: #101010;
+    box-shadow: inset 0 0 0 1px #241614;
+  }
+
+  .bq38-top-bar {
+    display: table;
+    width: 100%;
+    margin-bottom: 12px;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+  }
+  .bq38-brand {
+    display: table-cell;
+    vertical-align: middle;
+    opacity: 0.55;
+  }
+  .bq38-month-label {
+    display: table-cell;
+    vertical-align: middle;
+    text-align: right;
+    font-size: 13px;
+    letter-spacing: 0.03em;
+    opacity: 0.85;
+  }
+
+  .bq38-face {
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+    border-radius: 16px;
+    padding: 16px 14px;
+  }
+  body.theme-white .bq38-face {
+    background: #eae7e0;
+    box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.12), inset 0 -1px 0 rgba(255, 255, 255, 0.7);
+  }
+  body.theme-black .bq38-face {
+    background: #18181a;
+    box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.65);
+  }
+  body.theme-night .bq38-face {
+    background: #0a0a0a;
+    box-shadow: inset 0 0 0 1px #1d1210;
+  }
+
+  .face-col {
+    display: table-cell;
+    vertical-align: middle;
+    text-align: center;
+    padding: 0 10px;
+  }
+  .col-day { width: 48%; }
+  .col-date { width: 52%; }
+
+  /* ===== FLIP CARD ===== */
+  .flip-wrap {
+    display: block;
+    width: 100%;
+    cursor: pointer;
+  }
+  .flip-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    margin-bottom: 8px;
+    opacity: 0.52;
+    text-align: center;
+  }
+  .flip-card {
+    position: relative;
+    width: 100%;
+    height: 210px;
+    line-height: 210px;
+    border-radius: 14px;
+    overflow: hidden;
+    text-align: center;
+    background: #141416;
+    color: #f9f8f4;
+    box-shadow:
+      0 6px 14px rgba(0, 0, 0, 0.28),
+      inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  }
+  body.theme-night .flip-card {
+    background: #130e0d;
+    color: #d95338;
+    box-shadow: inset 0 0 0 1px #2b1815;
+  }
+
+  .flip-card-top-shade {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 50%;
+    background: rgba(255, 255, 255, 0.045);
+    pointer-events: none;
+  }
+  .flip-card-bottom-shade {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 50%;
+    background: rgba(0, 0, 0, 0.14);
+    pointer-events: none;
+  }
+  .flip-seam {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 3px;
+    margin-top: -1px;
+    background: #050506;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08);
+    z-index: 4;
+    pointer-events: none;
+  }
+  .flip-hinge-l, .flip-hinge-r {
+    position: absolute;
+    top: 50%;
+    width: 7px;
+    height: 16px;
+    margin-top: -8px;
+    background: #2b2b2e;
+    border-radius: 2px;
+    z-index: 5;
+  }
+  .flip-hinge-l { left: 2px; }
+  .flip-hinge-r { right: 2px; }
+  body.theme-night .flip-hinge-l,
+  body.theme-night .flip-hinge-r {
+    background: #281614;
+  }
+
+  .flip-text {
+    position: relative;
+    z-index: 2;
+    display: inline-block;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    vertical-align: middle;
+  }
+  .day-text {
+    font-size: 118px;
+  }
+  .date-stack {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .date-month-top {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 50%;
+    line-height: 0.76;
+    padding-bottom: 0;
+    font-size: 96px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+  }
+  .date-num-bottom {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    line-height: 0.78;
+    padding-top: 4px;
+    font-size: 96px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+  }
+
+  .flip-sub {
+    display: block;
+    margin-top: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    opacity: 0.65;
+    text-align: center;
+  }
+
+  .is-flipping .flip-text,
+  .is-flipping .date-stack {
+    -webkit-transform: scaleY(0.15);
+    transform: scaleY(0.15);
+    opacity: 0.3;
+    -webkit-transition: -webkit-transform 0.14s ease-in, opacity 0.14s ease-in;
+    transition: transform 0.14s ease-in, opacity 0.14s ease-in;
+  }
+  .flip-text,
+  .date-stack {
+    -webkit-transition: -webkit-transform 0.22s ease-out, opacity 0.22s ease-out;
+    transition: transform 0.22s ease-out, opacity 0.22s ease-out;
+  }
+
+  /* ===== MONTHLY CALENDAR VIEW ===== */
+  .cal-shell {
+    display: none;
+    width: 100%;
+    max-width: 660px;
+    margin: 0 auto;
+    padding: 18px 20px 14px;
+    border-radius: 22px;
+    text-align: left;
+  }
+  body.view-calendar .bq38-shell { display: none; }
+  body.view-calendar .cal-shell { display: inline-block; }
+
+  body.theme-white .cal-shell {
+    background: #f5f3ee;
+    box-shadow: 0 20px 42px rgba(0, 0, 0, 0.14), inset 0 2px 1px rgba(255, 255, 255, 0.9);
+  }
+  body.theme-black .cal-shell {
+    background: #232326;
+    box-shadow: 0 22px 46px rgba(0, 0, 0, 0.55), inset 0 2px 1px rgba(255, 255, 255, 0.08);
+  }
+  body.theme-night .cal-shell {
+    background: #101010;
+    box-shadow: inset 0 0 0 1px #241614;
+  }
+
+  .cal-header {
+    display: table;
+    width: 100%;
+    margin-bottom: 10px;
+  }
+  .cal-title-cell {
+    display: table-cell;
+    vertical-align: bottom;
+  }
+  .cal-year {
+    font-size: 14px;
+    font-weight: 700;
+    opacity: 0.55;
+    margin-right: 8px;
+  }
+  .cal-month {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .cal-nav-cell {
+    display: table-cell;
+    vertical-align: bottom;
+    text-align: right;
+  }
+  .cal-nav-btn {
+    display: inline-block;
+    min-width: 40px;
+    height: 38px;
+    line-height: 36px;
+    text-align: center;
+    border-radius: 10px;
+    border: 0;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-left: 5px;
+    vertical-align: middle;
+  }
+  body.theme-white .cal-nav-btn { background: #e6e2da; color: #1c1c1c; }
+  body.theme-black .cal-nav-btn { background: #323236; color: #f2f2f2; }
+  body.theme-night .cal-nav-btn { background: #1d1210; color: #d95338; }
+
+  .cal-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 4px;
+    table-layout: fixed;
+  }
+  .cal-table th {
+    font-size: 13px;
+    font-weight: 700;
+    padding: 4px 0;
+    text-align: center;
+    opacity: 0.65;
+  }
+  .cal-table th.sun { color: #c93b2b; opacity: 0.95; }
+  .cal-table th.sat { color: #2b6cb0; opacity: 0.95; }
+  body.theme-night .cal-table th.sun,
+  body.theme-night .cal-table th.sat { color: #d95338; opacity: 0.85; }
+
+  .cal-table td {
+    height: 44px;
+    text-align: center;
+    vertical-align: middle;
+    font-size: 20px;
+    font-weight: 700;
+    border-radius: 10px;
+    position: relative;
+  }
+  body.theme-white .cal-table td { background: #eae7e0; }
+  body.theme-black .cal-table td { background: #18181a; }
+  body.theme-night .cal-table td { background: #0c0c0c; }
+
+  .cal-table td.empty { background: transparent; }
+  .cal-table td.sun { color: #c93b2b; }
+  .cal-table td.sat { color: #2b6cb0; }
+  body.theme-night .cal-table td.sun,
+  body.theme-night .cal-table td.sat { color: #b8422b; }
+
+  .cal-table td.today {
+    background: #141416 !important;
+    color: #ffffff !important;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+  }
+  body.theme-night .cal-table td.today {
+    background: #2b130f !important;
+    color: #ff6b4a !important;
+  }
+  .today-line {
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    top: 50%;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.16);
+  }
+
+  /* ===== FLOATING CONTROL BAR ===== */
+  .controls {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    text-align: center;
+    z-index: 20;
+    pointer-events: none;
+  }
+  .ctrl-btn {
+    pointer-events: auto;
+    display: inline-block;
+    min-height: 44px;
+    padding: 0 18px;
+    margin: 0 5px;
+    border-radius: 22px;
+    border: 0;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    opacity: 0.78;
+    -webkit-transition: opacity 0.2s ease, -webkit-transform 0.1s ease;
+    transition: opacity 0.2s ease, transform 0.1s ease;
+  }
+  .ctrl-btn:active {
+    opacity: 1;
+    -webkit-transform: scale(0.96);
+    transform: scale(0.96);
+  }
+  body.theme-white .ctrl-btn {
+    background: rgba(255, 255, 255, 0.85);
+    color: #1c1c1c;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  }
+  body.theme-black .ctrl-btn {
+    background: rgba(48, 48, 52, 0.88);
+    color: #f2f2f2;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  }
+  body.theme-night .ctrl-btn {
+    background: rgba(30, 18, 16, 0.9);
+    color: #d95338;
+    box-shadow: inset 0 0 0 1px #3a201b;
+  }
+
+  /* ===== IPHONE 8 PORTRAIT (375x667) ===== */
+  @media (max-width: 480px) {
+    .stage {
+      padding: 10px;
+      padding-bottom: calc(68px + env(safe-area-inset-bottom));
+    }
+    .bq38-shell {
+      padding: 16px 14px 14px;
+      border-radius: 20px;
+    }
+    .bq38-top-bar {
+      margin-bottom: 10px;
+      font-size: 11px;
+    }
+    .bq38-month-label {
+      font-size: 12px;
+    }
+    .bq38-face {
+      padding: 12px 8px;
+      border-radius: 14px;
+    }
+    .face-col { padding: 0 6px; }
+    .flip-label { font-size: 10px; margin-bottom: 6px; }
+    .flip-card {
+      height: 156px;
+      line-height: 156px;
+      border-radius: 12px;
+    }
+    .day-text { font-size: 86px; }
+    .date-month-top { line-height: 0.76; padding-bottom: 0; font-size: 70px; }
+    .date-num-bottom { line-height: 0.78; padding-top: 3px; font-size: 70px; }
+    .flip-sub { font-size: 11px; margin-top: 6px; }
+    .cal-table td { height: 42px; font-size: 18px; }
+  }
+
+  /* ===== IPHONE 8 LANDSCAPE (667x375) ===== */
+  @media (max-height: 440px) and (min-width: 481px) {
+    .stage {
+      padding: 8px 14px;
+      padding-bottom: calc(56px + env(safe-area-inset-bottom));
+    }
+    .bq38-shell {
+      max-width: 620px;
+      padding: 12px 16px 10px;
+      border-radius: 18px;
+    }
+    .bq38-top-bar {
+      margin-bottom: 6px;
+      font-size: 11px;
+    }
+    .bq38-month-label { font-size: 12px; }
+    .bq38-face {
+      padding: 10px 10px;
+      border-radius: 12px;
+    }
+    .face-col { padding: 0 8px; }
+    .flip-label { font-size: 10px; margin-bottom: 4px; }
+    .flip-card {
+      height: 188px;
+      line-height: 188px;
+      border-radius: 12px;
+    }
+    .day-text { font-size: 112px; }
+    .date-month-top { line-height: 0.76; padding-bottom: 0; font-size: 90px; }
+    .date-num-bottom { line-height: 0.78; padding-top: 4px; font-size: 90px; }
+    .flip-sub { font-size: 11px; margin-top: 5px; }
+    .cal-shell { padding: 10px 14px 8px; }
+    .cal-header { margin-bottom: 6px; }
+    .cal-month { font-size: 22px; }
+    .cal-table { border-spacing: 3px; }
+    .cal-table th { font-size: 11px; padding: 2px 0; }
+    .cal-table td { height: 30px; font-size: 15px; border-radius: 7px; }
+    .controls { bottom: 6px; bottom: calc(6px + env(safe-area-inset-bottom)); }
+    .ctrl-btn { min-height: 38px; padding: 0 14px; font-size: 12px; }
+  }
+</style>
+</head>
+<body class="theme-white view-flip">
+
+<div class="stage">
+  <div class="center-table">
+    <div class="center-cell">
+
+      <!-- ===== TWEMCO 2-CARD VIEW (DAY + DATE) ===== -->
+      <div class="bq38-shell" id="bq38Shell">
+        <div class="bq38-top-bar">
+          <div class="bq38-brand">CALENDAR · BQ-38 STYLE</div>
+          <div class="bq38-month-label" id="topDateLine">2026년 12월 22일</div>
+        </div>
+
+        <div class="bq38-face">
+          <!-- DAY FLIP -->
+          <div class="face-col col-day">
+            <div class="flip-wrap" id="dayFlipWrap">
+              <span class="flip-label">DAY</span>
+              <div class="flip-card">
+                <div class="flip-card-top-shade"></div>
+                <div class="flip-card-bottom-shade"></div>
+                <span class="flip-text day-text" id="dayText">화</span>
+                <div class="flip-seam"></div>
+                <div class="flip-hinge-l"></div>
+                <div class="flip-hinge-r"></div>
+              </div>
+              <span class="flip-sub" id="daySub">TUE · 화요일</span>
+            </div>
+          </div>
+
+          <!-- DATE FLIP -->
+          <div class="face-col col-date">
+            <div class="flip-wrap" id="dateFlipWrap">
+              <span class="flip-label">DATE</span>
+              <div class="flip-card">
+                <div class="flip-card-top-shade"></div>
+                <div class="flip-card-bottom-shade"></div>
+                <div class="date-stack">
+                  <span class="date-month-top" id="dateMonthTop">12</span>
+                  <span class="date-num-bottom" id="dateText">22</span>
+                </div>
+                <div class="flip-seam"></div>
+                <div class="flip-hinge-l"></div>
+                <div class="flip-hinge-r"></div>
+              </div>
+              <span class="flip-sub" id="monthSub">DEC · 2026</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== MONTHLY CALENDAR VIEW ===== -->
+      <div class="cal-shell" id="calShell">
+        <div class="cal-header">
+          <div class="cal-title-cell">
+            <span class="cal-year" id="calYear">2026년</span>
+            <span class="cal-month" id="calMonth">12월</span>
+          </div>
+          <div class="cal-nav-cell">
+            <button type="button" class="cal-nav-btn" id="prevMonthBtn" aria-label="이전 달">&lsaquo;</button>
+            <button type="button" class="cal-nav-btn" id="todayBtn" aria-label="오늘">오늘</button>
+            <button type="button" class="cal-nav-btn" id="nextMonthBtn" aria-label="다음 달">&rsaquo;</button>
+          </div>
+        </div>
+        <table class="cal-table" id="calTable">
+          <thead>
+            <tr>
+              <th class="sun">일</th>
+              <th>월</th>
+              <th>화</th>
+              <th>수</th>
+              <th>목</th>
+              <th>금</th>
+              <th class="sat">토</th>
+            </tr>
+          </thead>
+          <tbody id="calBody"></tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ===== SIMPLE BOTTOM CONTROLS ===== -->
+<div class="controls">
+  <button type="button" class="ctrl-btn" id="toggleViewBtn">월간 달력 보기</button>
+  <button type="button" class="ctrl-btn" id="toggleThemeBtn">화이트</button>
+</div>
+
+<script type="text/javascript">
+(function() {
+  var DAYS_KO_SHORT = ['일', '월', '화', '수', '목', '금', '토'];
+  var DAYS_KO_FULL = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
+  var DAYS_EN = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+  var MONTHS_EN = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+  var THEMES = ['white', 'black', 'night'];
+  var THEME_LABELS = { white: '화이트', black: '블랙', night: '야간 모드' };
+
+  var currentTheme = 'white';
+  var dayTheme = 'white';
+  var currentView = 'flip';
+  var lastDayKey = '';
+  var lastAutoPeriod = null;
+  var manualOverridePeriod = null;
+
+  var NIGHT_START_HOUR = 23;
+  var NIGHT_END_HOUR = 7;
+
+  function getAutoPeriod(hour) {
+    return (hour >= NIGHT_START_HOUR || hour < NIGHT_END_HOUR) ? 'night' : 'day';
+  }
+
+  var nowInit = new Date();
+  var calViewYear = nowInit.getFullYear();
+  var calViewMonth = nowInit.getMonth();
+
+  function safeGet(key) {
+    try { return window.localStorage.getItem(key); } catch (e) { return null; }
+  }
+  function safeSet(key, val) {
+    try { window.localStorage.setItem(key, val); } catch (e) {}
+  }
+
+  function applyThemeColors() {
+    document.body.className = 'theme-' + currentTheme + ' view-' + currentView;
+    document.getElementById('toggleThemeBtn').textContent = THEME_LABELS[currentTheme];
+    document.getElementById('toggleViewBtn').textContent = (currentView === 'flip') ? '월간 달력 보기' : '트웸코 달력 보기';
+  }
+
+  function animateFlip(el) {
+    if (!el) return;
+    el.className = 'flip-wrap is-flipping';
+    setTimeout(function() {
+      el.className = 'flip-wrap';
+    }, 160);
+  }
+
+  function renderCalendar(year, month) {
+    var today = new Date();
+    var firstDay = new Date(year, month, 1).getDay();
+    var daysInMonth = new Date(year, month + 1, 0).getDate();
+    var tbody = document.getElementById('calBody');
+    var html = '';
+    var day = 1;
+    var r, c, cls;
+
+    document.getElementById('calYear').textContent = year + '년';
+    document.getElementById('calMonth').textContent = (month + 1) + '월';
+
+    for (r = 0; r < 6; r++) {
+      if (day > daysInMonth) break;
+      html += '<tr>';
+      for (c = 0; c < 7; c++) {
+        if ((r === 0 && c < firstDay) || day > daysInMonth) {
+          html += '<td class="empty"></td>';
+        } else {
+          cls = '';
+          if (c === 0) cls = 'sun';
+          else if (c === 6) cls = 'sat';
+          if (year === today.getFullYear() && month === today.getMonth() && day === today.getDate()) {
+            cls += ' today';
+            html += '<td class="' + cls + '"><span class="today-line"></span>' + day + '</td>';
+          } else {
+            html += '<td class="' + cls + '">' + day + '</td>';
+          }
+          day++;
+        }
+      }
+      html += '</tr>';
+    }
+    tbody.innerHTML = html;
+  }
+
+  function updateClock() {
+    var now = new Date();
+    var y = now.getFullYear();
+    var m = now.getMonth();
+    var d = now.getDate();
+    var dow = now.getDay();
+    var h = now.getHours();
+
+    var period = getAutoPeriod(h);
+    if (lastAutoPeriod !== period) {
+      lastAutoPeriod = period;
+      manualOverridePeriod = null;
+    }
+    if (manualOverridePeriod !== period) {
+      var targetTheme = (period === 'night') ? 'night' : dayTheme;
+      if (currentTheme !== targetTheme) {
+        currentTheme = targetTheme;
+        applyThemeColors();
+      }
+    }
+
+    var dayKey = y + '-' + (m + 1) + '-' + d;
+    if (lastDayKey !== '' && lastDayKey !== dayKey) {
+      animateFlip(document.getElementById('dayFlipWrap'));
+      animateFlip(document.getElementById('dateFlipWrap'));
+      if (calViewYear === y && calViewMonth === m) {
+        renderCalendar(calViewYear, calViewMonth);
+      }
+    }
+    lastDayKey = dayKey;
+
+    document.getElementById('topDateLine').textContent = y + '년 ' + (m + 1) + '월 ' + d + '일';
+    document.getElementById('dayText').textContent = DAYS_KO_SHORT[dow];
+    document.getElementById('daySub').textContent = DAYS_EN[dow] + ' · ' + DAYS_KO_FULL[dow];
+    document.getElementById('dateMonthTop').textContent = String(m + 1);
+    document.getElementById('dateText').textContent = String(d);
+    document.getElementById('monthSub').textContent = MONTHS_EN[m] + ' · ' + y;
+  }
+
+  /* Load saved preferences (read-only on load) */
+  var savedTheme = safeGet('twemco_mini_theme');
+  if (savedTheme && (savedTheme === 'white' || savedTheme === 'black')) {
+    dayTheme = savedTheme;
+  }
+  var savedView = safeGet('twemco_mini_view');
+  if (savedView === 'flip' || savedView === 'calendar') {
+    currentView = savedView;
+  }
+
+  lastAutoPeriod = getAutoPeriod(nowInit.getHours());
+  currentTheme = (lastAutoPeriod === 'night') ? 'night' : dayTheme;
+
+  applyThemeColors();
+  renderCalendar(calViewYear, calViewMonth);
+  updateClock();
+  setInterval(updateClock, 10000);
+
+  /* Event bindings */
+  document.getElementById('toggleViewBtn').onclick = function() {
+    currentView = (currentView === 'flip') ? 'calendar' : 'flip';
+    safeSet('twemco_mini_view', currentView);
+    applyThemeColors();
+  };
+
+  document.getElementById('toggleThemeBtn').onclick = function() {
+    var idx = 0;
+    var i;
+    var nowPeriod = getAutoPeriod(new Date().getHours());
+    for (i = 0; i < THEMES.length; i++) {
+      if (THEMES[i] === currentTheme) { idx = i; break; }
+    }
+    currentTheme = THEMES[(idx + 1) % THEMES.length];
+    manualOverridePeriod = nowPeriod;
+    if (nowPeriod === 'day' && (currentTheme === 'white' || currentTheme === 'black')) {
+      dayTheme = currentTheme;
+      safeSet('twemco_mini_theme', dayTheme);
+    }
+    applyThemeColors();
+  };
+
+  document.getElementById('dayFlipWrap').onclick = function() {
+    animateFlip(document.getElementById('dayFlipWrap'));
+  };
+  document.getElementById('dateFlipWrap').onclick = function() {
+    animateFlip(document.getElementById('dateFlipWrap'));
+  };
+
+  document.getElementById('prevMonthBtn').onclick = function() {
+    calViewMonth--;
+    if (calViewMonth < 0) { calViewMonth = 11; calViewYear--; }
+    renderCalendar(calViewYear, calViewMonth);
+  };
+  document.getElementById('nextMonthBtn').onclick = function() {
+    calViewMonth++;
+    if (calViewMonth > 11) { calViewMonth = 0; calViewYear++; }
+    renderCalendar(calViewYear, calViewMonth);
+  };
+  document.getElementById('todayBtn').onclick = function() {
+    var n = new Date();
+    calViewYear = n.getFullYear();
+    calViewMonth = n.getMonth();
+    renderCalendar(calViewYear, calViewMonth);
+  };
+})();
+</script>
+</body>
+</html>
