@@ -694,8 +694,18 @@
   var THEME_LABELS = { white: '화이트', black: '블랙', night: '야간 모드' };
 
   var currentTheme = 'white';
+  var dayTheme = 'white';
   var currentView = 'flip';
   var lastDayKey = '';
+  var lastAutoPeriod = null;
+  var manualOverridePeriod = null;
+
+  var NIGHT_START_HOUR = 23;
+  var NIGHT_END_HOUR = 7;
+
+  function getAutoPeriod(hour) {
+    return (hour >= NIGHT_START_HOUR || hour < NIGHT_END_HOUR) ? 'night' : 'day';
+  }
 
   var nowInit = new Date();
   var calViewYear = nowInit.getFullYear();
@@ -853,6 +863,19 @@
     var min = now.getMinutes();
     var sec = now.getSeconds();
 
+    var period = getAutoPeriod(h);
+    if (lastAutoPeriod !== period) {
+      lastAutoPeriod = period;
+      manualOverridePeriod = null;
+    }
+    if (manualOverridePeriod !== period) {
+      var targetTheme = (period === 'night') ? 'night' : dayTheme;
+      if (currentTheme !== targetTheme) {
+        currentTheme = targetTheme;
+        applyThemeColors();
+      }
+    }
+
     var dayKey = y + '-' + (m + 1) + '-' + d;
     if (lastDayKey !== '' && lastDayKey !== dayKey) {
       animateFlip(document.getElementById('dayFlipWrap'));
@@ -887,13 +910,16 @@
 
   /* Load saved preferences (read-only on load) */
   var savedTheme = safeGet('twemco_theme');
-  if (savedTheme && THEME_LABELS[savedTheme]) {
-    currentTheme = savedTheme;
+  if (savedTheme && (savedTheme === 'white' || savedTheme === 'black')) {
+    dayTheme = savedTheme;
   }
   var savedView = safeGet('twemco_view');
   if (savedView === 'flip' || savedView === 'calendar') {
     currentView = savedView;
   }
+
+  lastAutoPeriod = getAutoPeriod(nowInit.getHours());
+  currentTheme = (lastAutoPeriod === 'night') ? 'night' : dayTheme;
 
   buildDial();
   applyThemeColors();
@@ -911,11 +937,16 @@
   document.getElementById('toggleThemeBtn').onclick = function() {
     var idx = 0;
     var i;
+    var nowPeriod = getAutoPeriod(new Date().getHours());
     for (i = 0; i < THEMES.length; i++) {
       if (THEMES[i] === currentTheme) { idx = i; break; }
     }
     currentTheme = THEMES[(idx + 1) % THEMES.length];
-    safeSet('twemco_theme', currentTheme);
+    manualOverridePeriod = nowPeriod;
+    if (nowPeriod === 'day' && (currentTheme === 'white' || currentTheme === 'black')) {
+      dayTheme = currentTheme;
+      safeSet('twemco_theme', dayTheme);
+    }
     applyThemeColors();
   };
 
